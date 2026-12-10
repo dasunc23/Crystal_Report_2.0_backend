@@ -953,12 +953,13 @@ class CardRenderingService
             $orderNumberAreaWidth,
             $availableLeftArea
         );
-        $barcodeLeftPadding = $sidePadding + $orderNumberAreaWidth;
+        $barcodeContentPadding =
+            $sidePadding + ($orderNumberAreaWidth / 2);
         $barcodeContentWidth = max(
             1.0,
-            $width - $barcodeLeftPadding - $sidePadding
+            $width - ($barcodeContentPadding * 2)
         );
-        $barcodeContentX = $x + $barcodeLeftPadding;
+        $barcodeContentX = $x + $barcodeContentPadding;
 
         /*
         |--------------------------------------------------------------------------
@@ -1896,7 +1897,7 @@ class CardRenderingService
      * └───┘ └───┘ └───┘ ...
      */
     private function drawStudentIdGrid(
-        Fpdi $pdf,
+        RotatableFpdi $pdf,
         StudentRecord $student,
         $element
     ): void {
@@ -2012,8 +2013,14 @@ class CardRenderingService
         */
 
         $borderWidth = (float) (
-            $properties['border_width']
-            ?? 0.5
+            $properties['border_width_mm']
+            ?? $properties['border_width']
+            ?? 0.2
+        );
+
+        $borderRadius = (float) (
+            $properties['border_radius_mm']
+            ?? 1.0
         );
 
         /*
@@ -2131,24 +2138,46 @@ class CardRenderingService
             $fontStyle,
             $fontSize
         );
-        $pdf->SetDrawColor(
-            $borderColor[0],
-            $borderColor[1],
-            $borderColor[2]
-        );
         $pdf->SetTextColor(
             $textColor[0],
             $textColor[1],
             $textColor[2]
         );
 
-        /*
-        |--------------------------------------------------------------------------
-        | Draw each character box.
-        |--------------------------------------------------------------------------
-        */
+        $pdf->SetLineWidth($borderWidth);
+        $pdf->SetDrawColor(
+            $borderColor[0],
+            $borderColor[1],
+            $borderColor[2]
+        );
+        $pdf->SetFillColor(
+            $backgroundColor[0],
+            $backgroundColor[1],
+            $backgroundColor[2]
+        );
+        $pdf->roundedRect(
+            $x,
+            $y,
+            $width,
+            $boxHeight,
+            $borderRadius,
+            ($properties['show_background'] ?? true) ? 'DF' : 'D'
+        );
 
         foreach ($characters as $index => $character) {
+            if ($index > 0) {
+                $dividerX = $x
+                    + ($index * $boxWidth)
+                    + (($index - 1) * $spacing)
+                    + ($spacing / 2);
+
+                $pdf->Line(
+                    $dividerX,
+                    $y,
+                    $dividerX,
+                    $y + $boxHeight
+                );
+            }
 
             /*
             |--------------------------------------------------------------------------
@@ -2162,38 +2191,6 @@ class CardRenderingService
                     $index *
                     ($boxWidth + $spacing)
                 );
-
-            /*
-            |--------------------------------------------------------------------------
-            | Draw border.
-            |--------------------------------------------------------------------------
-            */
-
-            $pdf->SetLineWidth(
-                $borderWidth
-            );
-
-            /*
-            |--------------------------------------------------------------------------
-            | Draw a simple rectangular box.
-            |--------------------------------------------------------------------------
-            |
-            | Student ID boxes are intentionally rectangular.
-            | This is compatible with the installed FPDF/FPDI version.
-            */
-
-            $pdf->SetFillColor(
-                $backgroundColor[0],
-                $backgroundColor[1],
-                $backgroundColor[2]
-            );
-            $pdf->Rect(
-                $boxX,
-                $y,
-                $boxWidth,
-                $boxHeight,
-                ($properties['show_background'] ?? true) ? 'DF' : 'D'
-            );
 
             /*
             |--------------------------------------------------------------------------

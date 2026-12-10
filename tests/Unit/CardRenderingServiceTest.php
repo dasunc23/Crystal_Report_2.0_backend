@@ -117,6 +117,34 @@ class CardRenderingServiceTest extends TestCase
         self::assertStringContainsString('(00001234) Tj', $output);
     }
 
+    public function test_student_id_renders_with_a_thin_rounded_outer_border(): void
+    {
+        $student = new StudentRecord([
+            'student_id' => 'M61579720',
+        ]);
+        $element = new TemplateElement([
+            'type' => 'student_id',
+            'field_name' => 'student_id',
+            'x_mm' => 49,
+            'y_mm' => 46.5,
+            'width_mm' => 35,
+            'height_mm' => 5,
+        ]);
+
+        $pdf = new RotatableFpdi('L', 'mm', [92, 57]);
+        $pdf->AddPage('L', [92, 57]);
+        $pdf->SetCompression(false);
+        $method = new ReflectionMethod(CardRenderingService::class, 'drawStudentIdGrid');
+        $method->setAccessible(true);
+        $method->invoke(new CardRenderingService, $pdf, $student, $element);
+
+        $output = $pdf->Output('S');
+
+        self::assertStringContainsString('0.57 w', $output);
+        self::assertStringContainsString(' c', $output);
+        self::assertStringContainsString('(M) Tj', $output);
+    }
+
     private function resolveValue(StudentRecord $student, TemplateElement $element): ?string
     {
         $method = new ReflectionMethod(CardRenderingService::class, 'resolveElementValue');

@@ -49,22 +49,34 @@ class TemplateElementController extends Controller
             'z_index' => ['nullable', 'integer'],
         ]);
 
+        $layout = $this->initialElementLayout(
+            $template,
+            $validated['side'],
+            $validated['type']
+        );
+        $properties = $validated['properties'] ?? null;
+
+        if (isset($layout['properties'])) {
+            $properties = array_merge(
+                $layout['properties'],
+                $properties ?? []
+            );
+        }
+
         $element = $template->elements()->create([
             'side' => $validated['side'],
             'type' => $validated['type'],
             'name' => $validated['name'] ?? null,
             'field_name' => $validated['field_name'] ?? null,
 
-            // Default position.
-            'x_mm' => $validated['x_mm'] ?? 0,
-            'y_mm' => $validated['y_mm'] ?? 0,
+            'x_mm' => $layout['x_mm'] ?? $validated['x_mm'] ?? 0,
+            'y_mm' => $layout['y_mm'] ?? $validated['y_mm'] ?? 0,
 
-            // Default element size.
-            'width_mm' => $validated['width_mm'] ?? 10,
-            'height_mm' => $validated['height_mm'] ?? 10,
+            'width_mm' => $layout['width_mm'] ?? $validated['width_mm'] ?? 10,
+            'height_mm' => $layout['height_mm'] ?? $validated['height_mm'] ?? 10,
 
             'visible' => $validated['visible'] ?? true,
-            'properties' => $validated['properties'] ?? null,
+            'properties' => $properties,
             'z_index' => $validated['z_index'] ?? 0,
         ]);
 
@@ -138,5 +150,56 @@ class TemplateElementController extends Controller
         return response()->json([
             'message' => 'Template element deleted successfully.',
         ]);
+    }
+
+    /**
+     * @return array{
+     *     x_mm: float,
+     *     y_mm: float,
+     *     width_mm: float,
+     *     height_mm: float,
+     *     properties?: array<string, mixed>
+     * }|null
+     */
+    private function initialElementLayout(
+        Template $template,
+        string $side,
+        string $type
+    ): ?array {
+        if ($side !== 'front') {
+            return null;
+        }
+
+        $templateWidth = (float) $template->width_mm;
+        $templateHeight = (float) $template->height_mm;
+
+        return match (strtolower($type)) {
+            'barcode' => [
+                'x_mm' => 2.0,
+                'y_mm' => max(0.0, $templateHeight - 17.0),
+                'width_mm' => 44.0,
+                'height_mm' => 15.0,
+            ],
+            'photo', 'profile_photo' => [
+                'x_mm' => max(0.0, $templateWidth - 29.0),
+                'y_mm' => 3.0,
+                'width_mm' => 24.0,
+                'height_mm' => 30.0,
+            ],
+            'student_id', 'student_id_grid' => [
+                'x_mm' => 49.0,
+                'y_mm' => max(0.0, $templateHeight - 10.5),
+                'width_mm' => 35.0,
+                'height_mm' => 5.0,
+                'properties' => [
+                    'border_width_mm' => 0.2,
+                    'border_color' => '#4b5563',
+                    'border_radius_mm' => 1.0,
+                    'box_spacing' => 0.0,
+                    'show_background' => true,
+                ],
+            ],
+            default => null,
+        };
     }
 }
