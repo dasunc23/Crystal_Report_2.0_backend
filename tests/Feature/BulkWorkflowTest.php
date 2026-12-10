@@ -88,6 +88,47 @@ class BulkWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_barcode_is_used_as_student_id_when_excel_omits_student_id_column(): void
+    {
+        $user = User::factory()->create();
+        $project = Project::create(['name' => 'Barcode Import Project', 'status' => 'draft']);
+        $file = UploadedFile::fake()->createWithContent(
+            'students.csv',
+            "student_name,barcode,course,year,class,section,school,academic_year\n"
+                ."Student Example,00001234,Science,2026,10,A,Central,2026\n"
+        );
+
+        $this->actingAs($user)
+            ->post("/api/projects/{$project->id}/students/import", ['file' => $file])
+            ->assertOk()
+            ->assertJsonPath('imported_count', 1);
+
+        self::assertDatabaseHas('ecls_student_records', [
+            'project_id' => $project->id,
+            'barcode' => '00001234',
+            'student_id' => '00001234',
+        ]);
+    }
+
+    public function test_order_number_from_excel_is_stored_in_student_data(): void
+    {
+        $user = User::factory()->create();
+        $project = Project::create(['name' => 'Order Number Project', 'status' => 'draft']);
+        $file = UploadedFile::fake()->createWithContent(
+            'students.csv',
+            "barcode,order number\n00001234,123\n"
+        );
+
+        $this->actingAs($user)
+            ->post("/api/projects/{$project->id}/students/import", ['file' => $file])
+            ->assertOk()
+            ->assertJsonPath('imported_count', 1);
+
+        $student = StudentRecord::where('project_id', $project->id)->firstOrFail();
+
+        self::assertSame(123, $student->data['order_number']);
+    }
+
     public function test_print_sheet_rejects_a_student_from_another_project(): void
     {
         $user = User::factory()->create();
