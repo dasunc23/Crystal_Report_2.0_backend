@@ -6,6 +6,8 @@ use App\Models\DataMapping;
 use App\Models\StudentRecord;
 use App\Models\TemplateElement;
 use App\Services\CardRenderingService;
+use App\Services\RotatableFpdi;
+use Illuminate\Support\Facades\Storage;
 use ReflectionMethod;
 use Tests\TestCase;
 
@@ -55,7 +57,7 @@ class CardRenderingServiceTest extends TestCase
 
     public function test_static_text_comes_from_element_properties(): void
     {
-        $student = new StudentRecord();
+        $student = new StudentRecord;
         $element = new TemplateElement([
             'type' => 'static_text',
             'properties' => ['text' => 'Issued by ECLS'],
@@ -66,7 +68,7 @@ class CardRenderingServiceTest extends TestCase
 
     public function test_manufacture_date_is_generated_without_student_data(): void
     {
-        $student = new StudentRecord();
+        $student = new StudentRecord;
         $element = new TemplateElement([
             'type' => 'manufacture_date',
             'side' => 'back',
@@ -76,11 +78,50 @@ class CardRenderingServiceTest extends TestCase
         self::assertSame(now()->toDateString(), $this->resolveValue($student, $element));
     }
 
+    public function test_barcode_renders_order_number_rotated_along_its_left_side(): void
+    {
+        Storage::fake('local');
+
+        $student = new StudentRecord([
+            'project_id' => 1,
+            'barcode' => '00001234',
+            'data' => ['order_number' => '123'],
+        ]);
+        $student->setAttribute('id', 1);
+
+        $element = new TemplateElement([
+            'type' => 'barcode',
+            'field_name' => 'barcode',
+            'x_mm' => 10,
+            'y_mm' => 10,
+            'width_mm' => 70,
+            'height_mm' => 25,
+            'properties' => ['show_value' => true],
+        ]);
+
+        $pdf = new RotatableFpdi('P', 'mm', [100, 100]);
+        $pdf->AddPage('P', [100, 100]);
+        $pdf->SetCompression(false);
+        $method = new ReflectionMethod(CardRenderingService::class, 'drawBarcode');
+        $method->setAccessible(true);
+        $method->invoke(new CardRenderingService, $pdf, $student, $element);
+
+        $output = $pdf->Output('S');
+
+        self::assertStringContainsString(
+            '0.00000 1.00000 -1.00000 0.00000',
+            $output
+        );
+        self::assertStringContainsString('/BaseFont /OCR-B', $output);
+        self::assertStringContainsString('(123) Tj', $output);
+        self::assertStringContainsString('(00001234) Tj', $output);
+    }
+
     private function resolveValue(StudentRecord $student, TemplateElement $element): ?string
     {
         $method = new ReflectionMethod(CardRenderingService::class, 'resolveElementValue');
         $method->setAccessible(true);
 
-        return $method->invoke(new CardRenderingService(), $student, $element);
+        return $method->invoke(new CardRenderingService, $student, $element);
     }
 }

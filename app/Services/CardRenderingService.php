@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\StudentRecord;
 use App\Models\Template;
-use App\Services\BarcodeImageService;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use setasign\Fpdi\Fpdi;
@@ -32,12 +31,11 @@ class CardRenderingService
         |--------------------------------------------------------------------------
         */
 
-        if (!in_array($side, ['front', 'back'], true)) {
+        if (! in_array($side, ['front', 'back'], true)) {
             throw new RuntimeException(
                 'Invalid card side. Use front or back.'
             );
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -52,7 +50,6 @@ class CardRenderingService
         $width = (float) $template->width_mm;
 
         $height = (float) $template->height_mm;
-
 
         /*
         |--------------------------------------------------------------------------
@@ -71,19 +68,17 @@ class CardRenderingService
             ? 'L'
             : 'P';
 
-
         /*
         |--------------------------------------------------------------------------
         | Create PDF using physical dimensions.
         |--------------------------------------------------------------------------
         */
 
-        $pdf = new Fpdi(
+        $pdf = new RotatableFpdi(
             $orientation,
             'mm',
             [$width, $height]
         );
-
 
         /*
         |--------------------------------------------------------------------------
@@ -99,7 +94,6 @@ class CardRenderingService
         $pdf->SetAutoPageBreak(false);
         $pdf->SetMargins(0, 0, 0);
 
-
         /*
         |--------------------------------------------------------------------------
         | Draw locked base design.
@@ -114,7 +108,6 @@ class CardRenderingService
             $height
         );
 
-
         /*
         |--------------------------------------------------------------------------
         | Load elements for this side.
@@ -127,7 +120,6 @@ class CardRenderingService
             ->where('visible', true)
             ->orderBy('z_index')
             ->get();
-
 
         /*
         |--------------------------------------------------------------------------
@@ -159,12 +151,11 @@ class CardRenderingService
 
                     break;
 
-
-                /*
-                |--------------------------------------------------------------------------
-                | Barcode
-                |--------------------------------------------------------------------------
-                */
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Barcode
+                    |--------------------------------------------------------------------------
+                    */
 
                 case 'barcode':
 
@@ -176,25 +167,24 @@ class CardRenderingService
 
                     break;
 
-
-                /*
-                |--------------------------------------------------------------------------
-                | Student name
-                |--------------------------------------------------------------------------
-                */
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Student name
+                    |--------------------------------------------------------------------------
+                    */
 
                 case 'student_name':
 
-                /*
-                |--------------------------------------------------------------------------
-                | NIC
-                |--------------------------------------------------------------------------
-                |
-                | Newer TemplateEditor versions may save NIC as its own element type
-                | (`nic`). It is still a normal dynamic text element, so it must use
-                | the same renderer as Student Name and other text fields.
-                |
-                */
+                    /*
+                    |--------------------------------------------------------------------------
+                    | NIC
+                    |--------------------------------------------------------------------------
+                    |
+                    | Newer TemplateEditor versions may save NIC as its own element type
+                    | (`nic`). It is still a normal dynamic text element, so it must use
+                    | the same renderer as Student Name and other text fields.
+                    |
+                    */
                 case 'nic':
 
                     $this->drawTextElement(
@@ -215,12 +205,11 @@ class CardRenderingService
 
                     break;
 
-
-                /*
-                |--------------------------------------------------------------------------
-                | Generic dynamic text
-                |--------------------------------------------------------------------------
-                */
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Generic dynamic text
+                    |--------------------------------------------------------------------------
+                    */
 
                 case 'generic_text':
                 case 'text':
@@ -234,12 +223,11 @@ class CardRenderingService
 
                     break;
 
-
-                /*
-                |--------------------------------------------------------------------------
-                | Static text
-                |--------------------------------------------------------------------------
-                */
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Static text
+                    |--------------------------------------------------------------------------
+                    */
 
                 case 'static_text':
 
@@ -251,15 +239,14 @@ class CardRenderingService
 
                     break;
 
-
-                /*
-                |--------------------------------------------------------------------------
-                | Student ID grid
-                |--------------------------------------------------------------------------
-                |
-                | This will be implemented in the next step.
-                |
-                */
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Student ID grid
+                    |--------------------------------------------------------------------------
+                    |
+                    | This will be implemented in the next step.
+                    |
+                    */
 
                 case 'student_id_grid':
 
@@ -271,12 +258,11 @@ class CardRenderingService
 
                     break;
 
-
-                /*
-                |--------------------------------------------------------------------------
-                | Unsupported element
-                |--------------------------------------------------------------------------
-                */
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Unsupported element
+                    |--------------------------------------------------------------------------
+                    */
 
                 default:
 
@@ -285,7 +271,6 @@ class CardRenderingService
                     break;
             }
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -297,7 +282,6 @@ class CardRenderingService
             'S'
         );
     }
-
 
     /**
      * Draw the locked base card design.
@@ -320,7 +304,6 @@ class CardRenderingService
             ? $template->front_design_path
             : $template->back_design_path;
 
-
         /*
         |--------------------------------------------------------------------------
         | No design uploaded.
@@ -331,7 +314,6 @@ class CardRenderingService
             return;
         }
 
-
         /*
         |--------------------------------------------------------------------------
         | Make sure the private file exists.
@@ -340,14 +322,12 @@ class CardRenderingService
 
         $disk = Storage::disk('local');
 
-
-        if (!$disk->exists($path)) {
+        if (! $disk->exists($path)) {
 
             throw new RuntimeException(
-                'Base design file was not found: ' . $path
+                'Base design file was not found: '.$path
             );
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -356,7 +336,6 @@ class CardRenderingService
         */
 
         $fullPath = $disk->path($path);
-
 
         /*
         |--------------------------------------------------------------------------
@@ -367,7 +346,6 @@ class CardRenderingService
         $extension = strtolower(
             pathinfo($fullPath, PATHINFO_EXTENSION)
         );
-
 
         /*
         |--------------------------------------------------------------------------
@@ -393,11 +371,9 @@ class CardRenderingService
                 ? 1
                 : 2;
 
-
             $pageCount = $pdf->setSourceFile(
                 $fullPath
             );
-
 
             if ($pageNumber > $pageCount) {
 
@@ -406,11 +382,9 @@ class CardRenderingService
                 );
             }
 
-
             $page = $pdf->importPage(
                 $pageNumber
             );
-
 
             $pdf->useTemplate(
                 $page,
@@ -420,10 +394,8 @@ class CardRenderingService
                 $height
             );
 
-
             return;
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -448,7 +420,6 @@ class CardRenderingService
         );
     }
 
-
     /**
      * Draw a profile photo inside the exact configured box.
      */
@@ -466,11 +437,9 @@ class CardRenderingService
 
         $photo = $student->photo;
 
-
-        if (!$photo) {
+        if (! $photo) {
             return;
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -480,16 +449,13 @@ class CardRenderingService
 
         $disk = Storage::disk('local');
 
-
-        if (!$disk->exists($photo->file_path)) {
+        if (! $disk->exists($photo->file_path)) {
             return;
         }
-
 
         $sourcePath = $disk->path(
             $photo->file_path
         );
-
 
         /*
         |--------------------------------------------------------------------------
@@ -505,7 +471,6 @@ class CardRenderingService
 
         $boxHeight = (float) $element->height_mm;
 
-
         /*
         |--------------------------------------------------------------------------
         | Get source image information.
@@ -516,16 +481,13 @@ class CardRenderingService
             $sourcePath
         );
 
-
-        if (!$imageInfo) {
+        if (! $imageInfo) {
             return;
         }
-
 
         $sourceWidth = $imageInfo[0];
 
         $sourceHeight = $imageInfo[1];
-
 
         /*
         |--------------------------------------------------------------------------
@@ -538,11 +500,9 @@ class CardRenderingService
             $imageInfo['mime']
         );
 
-
-        if (!$sourceImage) {
+        if (! $sourceImage) {
             return;
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -553,10 +513,8 @@ class CardRenderingService
         $sourceRatio =
             $sourceWidth / $sourceHeight;
 
-
         $boxRatio =
             $boxWidth / $boxHeight;
-
 
         /*
         |--------------------------------------------------------------------------
@@ -611,7 +569,6 @@ class CardRenderingService
                 );
         }
 
-
         /*
         |--------------------------------------------------------------------------
         | Temporary output dimensions.
@@ -629,7 +586,6 @@ class CardRenderingService
                 )
             );
 
-
         $outputHeight =
             max(
                 1,
@@ -637,7 +593,6 @@ class CardRenderingService
                     $boxHeight / 25.4 * 300
                 )
             );
-
 
         /*
         |--------------------------------------------------------------------------
@@ -650,7 +605,6 @@ class CardRenderingService
                 $outputWidth,
                 $outputHeight
             );
-
 
         /*
         |--------------------------------------------------------------------------
@@ -667,7 +621,6 @@ class CardRenderingService
             $destination,
             true
         );
-
 
         /*
         |--------------------------------------------------------------------------
@@ -692,7 +645,6 @@ class CardRenderingService
             $cropHeight
         );
 
-
         /*
         |--------------------------------------------------------------------------
         | Create temporary PNG.
@@ -701,18 +653,16 @@ class CardRenderingService
 
         $temporaryPath =
             storage_path(
-                'app/temp_profile_' .
-                uniqid() .
+                'app/temp_profile_'.
+                uniqid().
                 '.png'
             );
-
 
         imagepng(
             $destination,
             $temporaryPath,
             6
         );
-
 
         /*
         |--------------------------------------------------------------------------
@@ -728,7 +678,6 @@ class CardRenderingService
             $destination
         );
 
-
         /*
         |--------------------------------------------------------------------------
         | Place image at exact physical position.
@@ -743,7 +692,6 @@ class CardRenderingService
             $boxHeight
         );
 
-
         /*
         |--------------------------------------------------------------------------
         | Delete temporary image.
@@ -755,7 +703,6 @@ class CardRenderingService
         }
     }
 
-
     /**
      * Create GD image from source image.
      */
@@ -766,20 +713,15 @@ class CardRenderingService
 
         return match ($mime) {
 
-            'image/jpeg' =>
-                imagecreatefromjpeg($path),
+            'image/jpeg' => imagecreatefromjpeg($path),
 
-            'image/png' =>
-                imagecreatefrompng($path),
+            'image/png' => imagecreatefrompng($path),
 
-            'image/webp' =>
-                imagecreatefromwebp($path),
+            'image/webp' => imagecreatefromwebp($path),
 
-            default =>
-                false,
+            default => false,
         };
     }
-
 
     /**
      * Draw barcode inside the configured barcode element.
@@ -802,7 +744,7 @@ class CardRenderingService
      * All measurements are in millimetres.
      */
     private function drawBarcode(
-        Fpdi $pdf,
+        RotatableFpdi $pdf,
         StudentRecord $student,
         $element
     ): void {
@@ -821,6 +763,17 @@ class CardRenderingService
         if ($barcodeValue === null || $barcodeValue === '') {
             return;
         }
+
+        $studentData = is_array($student->data)
+            ? $student->data
+            : [];
+        $orderNumber = $this->findDataValue(
+            $studentData,
+            'order_number'
+        );
+        $orderNumber = is_scalar($orderNumber)
+            ? trim((string) $orderNumber)
+            : '';
 
         /*
         |--------------------------------------------------------------------------
@@ -855,7 +808,7 @@ class CardRenderingService
 
         $barcodeFile = Storage::disk('local')->path($barcodePath);
 
-        if (!file_exists($barcodeFile)) {
+        if (! file_exists($barcodeFile)) {
             return;
         }
 
@@ -900,6 +853,7 @@ class CardRenderingService
         |
         |   small top space
         |   small left/right quiet space
+        |   optional vertical order number at the left of the bars
         |   WIDE barcode bars
         |   clear gap
         |   barcode number
@@ -950,11 +904,6 @@ class CardRenderingService
         | Keep the barcode inside the physical box even for very small elements.
         */
 
-        $barcodeRenderWidth = max(
-            1.0,
-            $width - ($sidePadding * 2)
-        );
-
         $barcodeRenderHeight = max(
             1.0,
             $height
@@ -962,6 +911,54 @@ class CardRenderingService
                 - $barcodeNumberGap
                 - $numberAreaHeight
         );
+
+        $pdf->AddFont(
+            'OCR-B',
+            '',
+            'OCR-B.json',
+            resource_path('fonts/fpdf')
+        );
+
+        $orderNumberFontSize = max(
+            3,
+            (float) ($properties['text_size'] ?? 3)
+        );
+        $orderNumberTextWidth = 0.0;
+
+        if ($orderNumber !== '') {
+            $pdf->SetFont('OCR-B', '', $orderNumberFontSize);
+            $orderNumberTextWidth = $pdf->GetStringWidth($orderNumber);
+
+            if ($orderNumberTextWidth > $barcodeRenderHeight) {
+                $orderNumberFontSize = max(
+                    3,
+                    $orderNumberFontSize
+                        * ($barcodeRenderHeight / $orderNumberTextWidth)
+                );
+                $pdf->SetFont('OCR-B', '', $orderNumberFontSize);
+                $orderNumberTextWidth = $pdf->GetStringWidth($orderNumber);
+            }
+        }
+
+        $orderNumberFontHeight = $orderNumberFontSize * 0.3528;
+        $orderNumberGap = $orderNumber !== '' ? 0.6 : 0;
+        $orderNumberAreaWidth = $orderNumber !== ''
+            ? $orderNumberFontHeight + $orderNumberGap
+            : 0;
+        $availableLeftArea = max(
+            0,
+            $width - ($sidePadding * 2) - 1
+        );
+        $orderNumberAreaWidth = min(
+            $orderNumberAreaWidth,
+            $availableLeftArea
+        );
+        $barcodeLeftPadding = $sidePadding + $orderNumberAreaWidth;
+        $barcodeContentWidth = max(
+            1.0,
+            $width - $barcodeLeftPadding - $sidePadding
+        );
+        $barcodeContentX = $x + $barcodeLeftPadding;
 
         /*
         |--------------------------------------------------------------------------
@@ -1172,7 +1169,7 @@ class CardRenderingService
                             );
 
                             $temporaryBarcodeFile = storage_path(
-                                'app/temp_barcode_' . uniqid() . '.png'
+                                'app/temp_barcode_'.uniqid().'.png'
                             );
 
                             imagepng(
@@ -1215,16 +1212,37 @@ class CardRenderingService
 
         if (
             file_exists($barcodeRenderFile)
-            && $barcodeRenderWidth > 0
+            && $barcodeContentWidth > 0
             && $barcodeRenderHeight > 0
         ) {
 
             $pdf->Image(
                 $barcodeRenderFile,
-                $x + $sidePadding,
+                $barcodeContentX,
                 $y + $topPadding,
-                $barcodeRenderWidth,
+                $barcodeContentWidth,
                 $barcodeRenderHeight
+            );
+        }
+
+        if ($orderNumber !== '') {
+            $pdf->SetFont(
+                'OCR-B',
+                '',
+                $orderNumberFontSize
+            );
+            $pdf->SetTextColor(0, 0, 0);
+
+            $orderNumberTextY =
+                $y
+                + $topPadding
+                + (($barcodeRenderHeight + $orderNumberTextWidth) / 2);
+
+            $pdf->rotatedText(
+                $barcodeContentX - $orderNumberGap,
+                $orderNumberTextY,
+                $orderNumber,
+                90
             );
         }
 
@@ -1237,12 +1255,12 @@ class CardRenderingService
         if ($showValue) {
 
             $fontSize = max(
-                4,
-                (float) ($properties['text_size'] ?? 8)
+                5,
+                (float) ($properties['text_size'] ?? 5)
             );
 
             $pdf->SetFont(
-                'Arial',
+                'OCR-B',
                 '',
                 $fontSize
             );
@@ -1258,13 +1276,21 @@ class CardRenderingService
             );
 
             $textX =
-                $x
-                + (($width - $textWidth) / 2);
+                ($orderNumber !== '' ? $barcodeContentX : $x)
+                + (
+                    (($orderNumber !== '' ? $barcodeContentWidth : $width) - $textWidth)
+                    / 2
+                );
 
             $textX = max(
-                $x,
+                $orderNumber !== '' ? $barcodeContentX : $x,
                 min(
-                    $x + max(0, $width - $textWidth),
+                    ($orderNumber !== '' ? $barcodeContentX : $x)
+                        + max(
+                            0,
+                            ($orderNumber !== '' ? $barcodeContentWidth : $width)
+                                - $textWidth
+                        ),
                     $textX
                 )
             );
@@ -1323,11 +1349,9 @@ class CardRenderingService
                 $element
             );
 
-
         if ($value === null || $value === '') {
             return;
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -1347,7 +1371,6 @@ class CardRenderingService
         $height =
             (float) $element->height_mm;
 
-
         /*
         |--------------------------------------------------------------------------
         | Element properties.
@@ -1358,7 +1381,6 @@ class CardRenderingService
             is_array($element->properties)
                 ? $element->properties
                 : [];
-
 
         /*
         |--------------------------------------------------------------------------
@@ -1419,7 +1441,6 @@ class CardRenderingService
             $properties['font_weight']
                 ?? 'normal';
 
-
         /*
         |--------------------------------------------------------------------------
         | FPDF standard font mapping.
@@ -1430,7 +1451,6 @@ class CardRenderingService
             strtolower($fontWeight) === 'bold'
                 ? 'B'
                 : '';
-
 
         /*
         |--------------------------------------------------------------------------
@@ -1444,7 +1464,6 @@ class CardRenderingService
             $fontSize
         );
 
-
         /*
         |--------------------------------------------------------------------------
         | Alignment.
@@ -1455,7 +1474,6 @@ class CardRenderingService
             $properties['text_alignment']
                 ?? 'left';
 
-
         $alignment =
             match ($alignment) {
 
@@ -1465,7 +1483,6 @@ class CardRenderingService
 
                 default => 'L',
             };
-
 
         /*
         |--------------------------------------------------------------------------
@@ -1493,7 +1510,6 @@ class CardRenderingService
             $textColor[1],
             $textColor[2]
         );
-
 
         /*
         |--------------------------------------------------------------------------
@@ -1805,7 +1821,7 @@ class CardRenderingService
      */
     private function normaliseOpacity($opacity): float
     {
-        if (!is_numeric($opacity)) {
+        if (! is_numeric($opacity)) {
             return 1.0;
         }
 
@@ -1852,12 +1868,12 @@ class CardRenderingService
         $hex = ltrim($hex, '#');
 
         if (strlen($hex) === 3) {
-            $hex = $hex[0] . $hex[0]
-                . $hex[1] . $hex[1]
-                . $hex[2] . $hex[2];
+            $hex = $hex[0].$hex[0]
+                .$hex[1].$hex[1]
+                .$hex[2].$hex[2];
         }
 
-        if (strlen($hex) !== 6 || !ctype_xdigit($hex)) {
+        if (strlen($hex) !== 6 || ! ctype_xdigit($hex)) {
             return [255, 255, 255];
         }
 
@@ -1896,12 +1912,10 @@ class CardRenderingService
             $element
         );
 
-
         // Nothing to render.
         if ($studentId === null || $studentId === '') {
             return;
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -1917,7 +1931,6 @@ class CardRenderingService
 
         $height = (float) $element->height_mm;
 
-
         /*
         |--------------------------------------------------------------------------
         | Get configuration from properties.
@@ -1927,7 +1940,6 @@ class CardRenderingService
         $properties = is_array($element->properties)
             ? $element->properties
             : [];
-
 
         /*
         |--------------------------------------------------------------------------
@@ -1944,7 +1956,6 @@ class CardRenderingService
             $characterCount = mb_strlen((string) $studentId);
         }
 
-
         /*
         |--------------------------------------------------------------------------
         | Limit the ID to the configured character count.
@@ -1957,7 +1968,6 @@ class CardRenderingService
             -1,
             PREG_SPLIT_NO_EMPTY
         );
-
 
         /*
         |--------------------------------------------------------------------------
@@ -1972,7 +1982,6 @@ class CardRenderingService
             $characterCount
         );
 
-
         /*
         |--------------------------------------------------------------------------
         | If fewer characters exist, don't invent characters.
@@ -1981,11 +1990,9 @@ class CardRenderingService
 
         $actualCharacterCount = count($characters);
 
-
         if ($actualCharacterCount === 0) {
             return;
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -1998,7 +2005,6 @@ class CardRenderingService
             ?? 0
         );
 
-
         /*
         |--------------------------------------------------------------------------
         | Border width
@@ -2009,8 +2015,6 @@ class CardRenderingService
             $properties['border_width']
             ?? 0.5
         );
-
-
 
         /*
         |--------------------------------------------------------------------------
@@ -2023,7 +2027,6 @@ class CardRenderingService
             ?? 10
         );
 
-
         /*
         |--------------------------------------------------------------------------
         | Font weight
@@ -2034,12 +2037,10 @@ class CardRenderingService
             $properties['font_weight']
             ?? 'normal';
 
-
         $fontStyle =
             strtolower($fontWeight) === 'bold'
                 ? 'B'
                 : '';
-
 
         /*
         |--------------------------------------------------------------------------
@@ -2050,7 +2051,6 @@ class CardRenderingService
         $textAlignment =
             $properties['text_alignment']
             ?? 'center';
-
 
         /*
         |--------------------------------------------------------------------------
@@ -2074,7 +2074,6 @@ class CardRenderingService
             (string) ($properties['background_color'] ?? '#ffffff')
         );
 
-
         /*
         |--------------------------------------------------------------------------
         | Calculate box width.
@@ -2093,14 +2092,12 @@ class CardRenderingService
         $totalSpacing =
             $spacing * ($actualCharacterCount - 1);
 
-
         $boxWidth =
             (
                 $width - $totalSpacing
             )
             /
             $actualCharacterCount;
-
 
         /*
         |--------------------------------------------------------------------------
@@ -2112,7 +2109,6 @@ class CardRenderingService
             return;
         }
 
-
         /*
         |--------------------------------------------------------------------------
         | Box height.
@@ -2123,7 +2119,6 @@ class CardRenderingService
         */
 
         $boxHeight = $height;
-
 
         /*
         |--------------------------------------------------------------------------
@@ -2147,7 +2142,6 @@ class CardRenderingService
             $textColor[2]
         );
 
-
         /*
         |--------------------------------------------------------------------------
         | Draw each character box.
@@ -2169,7 +2163,6 @@ class CardRenderingService
                     ($boxWidth + $spacing)
                 );
 
-
             /*
             |--------------------------------------------------------------------------
             | Draw border.
@@ -2179,7 +2172,6 @@ class CardRenderingService
             $pdf->SetLineWidth(
                 $borderWidth
             );
-
 
             /*
             |--------------------------------------------------------------------------
@@ -2203,7 +2195,6 @@ class CardRenderingService
                 ($properties['show_background'] ?? true) ? 'DF' : 'D'
             );
 
-
             /*
             |--------------------------------------------------------------------------
             | Calculate text width.
@@ -2214,7 +2205,6 @@ class CardRenderingService
                 $pdf->GetStringWidth(
                     $character
                 );
-
 
             /*
             |--------------------------------------------------------------------------
@@ -2251,7 +2241,6 @@ class CardRenderingService
                     );
             }
 
-
             /*
             |--------------------------------------------------------------------------
             | Vertical text position.
@@ -2263,7 +2252,6 @@ class CardRenderingService
 
             $textHeight =
                 $fontSize * 0.3528;
-
 
             if ($verticalAlignment === 'top') {
 
@@ -2295,7 +2283,6 @@ class CardRenderingService
                     $textHeight;
             }
 
-
             /*
             |--------------------------------------------------------------------------
             | Draw character.
@@ -2310,15 +2297,14 @@ class CardRenderingService
         }
     }
 
-
-/**
- * Resolve a dynamic element value from the student.
- *
- * Manufacture date is a template-controlled value.
- * It does NOT come from Excel. When the template contains
- * a manufacture_date element, today's date is generated
- * automatically for every generated card.
- */
+    /**
+     * Resolve a dynamic element value from the student.
+     *
+     * Manufacture date is a template-controlled value.
+     * It does NOT come from Excel. When the template contains
+     * a manufacture_date element, today's date is generated
+     * automatically for every generated card.
+     */
     /**
      * Normalise a data field key for case/spacing/hyphen-insensitive matching.
      *
@@ -2340,7 +2326,6 @@ class CardRenderingService
         return trim((string) $key, '_');
     }
 
-
     /**
      * Find a value inside the student's JSON data using a normalised key.
      * The stored JSON data itself is not changed.
@@ -2348,8 +2333,7 @@ class CardRenderingService
     private function findDataValue(
         array $data,
         string $requestedKey
-    )
-    {
+    ) {
         $normalisedRequestedKey = $this->normaliseDataKey(
             $requestedKey
         );
@@ -2365,7 +2349,6 @@ class CardRenderingService
 
         return null;
     }
-
 
     private function resolveElementValue(
         StudentRecord $student,
@@ -2391,7 +2374,6 @@ class CardRenderingService
             return now()->format('d/m/Y');
         }
 
-
         /*
         |--------------------------------------------------------------------------
         | Static text
@@ -2413,7 +2395,6 @@ class CardRenderingService
                 : null;
         }
 
-
         /*
         |--------------------------------------------------------------------------
         | Field name
@@ -2421,7 +2402,6 @@ class CardRenderingService
         */
 
         $field = $element->field_name;
-
 
         /*
         |--------------------------------------------------------------------------
@@ -2436,7 +2416,6 @@ class CardRenderingService
                     ->dataMapping
                     ->source_field;
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -2462,9 +2441,8 @@ class CardRenderingService
 
                     default => null,
                 }
-                : null;
+            : null;
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -2476,7 +2454,6 @@ class CardRenderingService
             return null;
         }
 
-
         /*
         |--------------------------------------------------------------------------
         | Barcode
@@ -2486,7 +2463,6 @@ class CardRenderingService
         if ($field === 'barcode') {
             return (string) $student->barcode;
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -2517,7 +2493,6 @@ class CardRenderingService
 
             return (string) $studentId;
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -2576,14 +2551,13 @@ class CardRenderingService
             );
 
             $combinedName = trim(
-                $firstName . ' ' . $lastName
+                $firstName.' '.$lastName
             );
 
             return $combinedName !== ''
                 ? $combinedName
                 : null;
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -2598,7 +2572,6 @@ class CardRenderingService
         if ($field === 'manufacture_date') {
             return now()->format('d/m/Y');
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -2626,7 +2599,6 @@ class CardRenderingService
 
         // Do not render arrays/objects as the literal words "Array" or "Object".
         return null;
-
 
         /*
         |--------------------------------------------------------------------------
