@@ -173,6 +173,10 @@ class StudentRecordsImport implements ToCollection, WithHeadingRow
                 $barcode = null;
             }
 
+            if ($studentId === '') {
+                $studentId = $barcode ?? '';
+            }
+
             /*
             |--------------------------------------------------------------------------
             | Build Student Name from First Name + Last Name.
@@ -197,7 +201,7 @@ class StudentRecordsImport implements ToCollection, WithHeadingRow
 
             if ($firstName !== '' || $lastName !== '') {
                 $combinedName = trim(
-                    $firstName . ' ' . $lastName
+                    $firstName.' '.$lastName
                 );
 
                 /*

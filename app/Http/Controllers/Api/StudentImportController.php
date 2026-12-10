@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Imports\ExcelPreviewImport;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Maatwebsite\Excel\Facades\Excel;
 use App\Imports\StudentRecordsImport;
 use App\Models\Project;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Maatwebsite\Excel\Facades\Excel;
 
 class StudentImportController extends Controller
 {
@@ -43,7 +43,7 @@ class StudentImportController extends Controller
         $file = $validated['file'];
 
         // Create an actual Laravel Excel import object.
-        $import = new ExcelPreviewImport();
+        $import = new ExcelPreviewImport;
 
         // Read the Excel file into an array.
         //
@@ -123,14 +123,15 @@ class StudentImportController extends Controller
         |       first_name + last_name
         |
         | Student ID is supported when supplied, but is NOT required
-        | when a barcode is provided.
+        | when a barcode is provided. If omitted, the barcode is also
+        | stored as the student ID.
         |
         | Barcode can therefore be used as the only identifying field
         | for templates that only require barcode data.
         |
         */
 
-        $sheets = Excel::toArray(new ExcelPreviewImport(), $file);
+        $sheets = Excel::toArray(new ExcelPreviewImport, $file);
 
         $rows = $sheets[0] ?? [];
 
@@ -255,7 +256,7 @@ class StudentImportController extends Controller
 
         $missingColumns = [];
 
-        if (!$hasBarcode && !$hasStudentId) {
+        if (! $hasBarcode && ! $hasStudentId) {
             $missingColumns[] = 'barcode or student_id';
         }
 
@@ -272,10 +273,10 @@ class StudentImportController extends Controller
         */
 
         if (
-            !$hasBarcode &&
-            !$hasStudentName &&
-            !$hasFirstName &&
-            !$hasLastName
+            ! $hasBarcode &&
+            ! $hasStudentName &&
+            ! $hasFirstName &&
+            ! $hasLastName
         ) {
             $missingColumns[] =
                 'student_name or first_name/last_name';
@@ -409,7 +410,7 @@ class StudentImportController extends Controller
                 */
 
                 Storage::disk('local')->deleteDirectory(
-                    'ecls/projects/' . $project->id . '/student-barcodes'
+                    'ecls/projects/'.$project->id.'/student-barcodes'
                 );
             } else {
                 /*
