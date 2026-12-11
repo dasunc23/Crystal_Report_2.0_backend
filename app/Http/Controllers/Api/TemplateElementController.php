@@ -30,8 +30,12 @@ class TemplateElementController extends Controller
     public function store(Request $request, Template $template): JsonResponse
     {
         // Validate the basic visual properties of the element.
+        $sideRule = strtolower((string) $request->input('type')) === 'eclass_logo'
+            ? 'in:back'
+            : 'in:front,back';
+
         $validated = $request->validate([
-            'side' => ['required', 'in:front,back'],
+            'side' => ['required', $sideRule],
             'type' => ['required', 'string', 'max:100'],
             'name' => ['nullable', 'string', 'max:255'],
             'field_name' => ['nullable', 'string', 'max:255'],
@@ -67,7 +71,9 @@ class TemplateElementController extends Controller
             'side' => $validated['side'],
             'type' => $validated['type'],
             'name' => $validated['name'] ?? null,
-            'field_name' => $validated['field_name'] ?? null,
+            'field_name' => strtolower($validated['type']) === 'eclass_logo'
+                ? 'eclass_logo'
+                : ($validated['field_name'] ?? null),
 
             'x_mm' => $layout['x_mm'] ?? $validated['x_mm'] ?? 0,
             'y_mm' => $layout['y_mm'] ?? $validated['y_mm'] ?? 0,
@@ -110,8 +116,12 @@ class TemplateElementController extends Controller
         // Make sure the element belongs to this template.
         $element = $template->elements()->findOrFail($element->id);
 
+        $sideRule = strtolower((string) $request->input('type')) === 'eclass_logo'
+            ? 'in:back'
+            : 'in:front,back';
+
         $validated = $request->validate([
-            'side' => ['required', 'in:front,back'],
+            'side' => ['required', $sideRule],
             'type' => ['required', 'string', 'max:100'],
             'name' => ['nullable', 'string', 'max:255'],
             'field_name' => ['nullable', 'string', 'max:255'],
@@ -126,6 +136,10 @@ class TemplateElementController extends Controller
             'properties' => ['nullable', 'array'],
             'z_index' => ['required', 'integer'],
         ]);
+
+        if (strtolower($validated['type']) === 'eclass_logo') {
+            $validated['field_name'] = 'eclass_logo';
+        }
 
         $element->update($validated);
 
@@ -166,6 +180,19 @@ class TemplateElementController extends Controller
         string $side,
         string $type
     ): ?array {
+        if (strtolower($type) === 'eclass_logo') {
+            if ($side !== 'back') {
+                return null;
+            }
+
+            return [
+                'x_mm' => max(0.0, (float) $template->width_mm - 26.0),
+                'y_mm' => max(0.0, (float) $template->height_mm - 15.0),
+                'width_mm' => 26.0,
+                'height_mm' => 10.0,
+            ];
+        }
+
         if ($side !== 'front') {
             return null;
         }

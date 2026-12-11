@@ -78,6 +78,32 @@ class CardRenderingServiceTest extends TestCase
         self::assertSame(now()->toDateString(), $this->resolveValue($student, $element));
     }
 
+    public function test_eclass_logo_is_drawn_from_the_public_asset_at_its_saved_size(): void
+    {
+        $element = new TemplateElement([
+            'type' => 'eclass_logo',
+            'x_mm' => 66,
+            'y_mm' => 42,
+            'width_mm' => 26,
+            'height_mm' => 10,
+        ]);
+        $pdf = new RotatableFpdi('L', 'mm', [92, 57]);
+        $pdf->AddPage('L', [92, 57]);
+        $pdf->SetCompression(false);
+        $method = new ReflectionMethod(CardRenderingService::class, 'drawEclassLogo');
+        $method->setAccessible(true);
+
+        $method->invoke(new CardRenderingService, $pdf, $element);
+
+        $output = $pdf->Output('S');
+
+        self::assertStringContainsString('/Subtype /Image', $output);
+        self::assertStringContainsString(
+            '73.70 0 0 28.35 187.09 14.17 cm',
+            $output
+        );
+    }
+
     public function test_barcode_renders_order_number_rotated_along_its_left_side(): void
     {
         Storage::fake('local');

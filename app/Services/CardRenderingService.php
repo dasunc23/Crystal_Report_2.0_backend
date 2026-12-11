@@ -129,6 +129,21 @@ class CardRenderingService
 
         foreach ($elements as $element) {
 
+            if (strtolower($element->type) === 'eclass_logo') {
+                if ($element->side !== 'back') {
+                    throw new RuntimeException(
+                        'E-Class logo elements are only supported on the back of a card.'
+                    );
+                }
+
+                $this->drawEclassLogo(
+                    $pdf,
+                    $element
+                );
+
+                continue;
+            }
+
             switch ($element->type) {
 
                 /*
@@ -417,6 +432,25 @@ class CardRenderingService
             0,
             $width,
             $height
+        );
+    }
+
+    private function drawEclassLogo(Fpdi $pdf, $element): void
+    {
+        $logoPath = public_path('eclass_logo.png');
+
+        if (! is_file($logoPath)) {
+            throw new RuntimeException(
+                'The E-Class logo image was not found in the public directory.'
+            );
+        }
+
+        $pdf->Image(
+            $logoPath,
+            (float) $element->x_mm,
+            (float) $element->y_mm,
+            (float) $element->width_mm,
+            (float) $element->height_mm
         );
     }
 

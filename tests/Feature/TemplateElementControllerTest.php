@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Project;
+use App\Models\StudentRecord;
 use App\Models\Template;
 use App\Models\User;
+use App\Services\CardRenderingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -127,6 +129,87 @@ class TemplateElementControllerTest extends TestCase
             ->assertJsonPath('element.y_mm', '12.00')
             ->assertJsonPath('element.width_mm', '30.00')
             ->assertJsonPath('element.height_mm', '8.00');
+    }
+
+    public function test_back_eclass_logo_uses_default_layout_and_renders_from_public_asset(): void
+    {
+        $user = User::factory()->create();
+        $template = $this->createTemplate();
+
+        $response = $this->actingAs($user)->postJson(
+            "/api/templates/{$template->id}/elements",
+            [
+                'side' => 'back',
+                'type' => 'eclass_logo',
+            ]
+        );
+
+        $response->assertCreated()
+            ->assertJsonPath('element.field_name', 'eclass_logo')
+            ->assertJsonPath('element.x_mm', '66.00')
+            ->assertJsonPath('element.y_mm', '42.00')
+            ->assertJsonPath('element.width_mm', '26.00')
+            ->assertJsonPath('element.height_mm', '10.00');
+
+        $elementId = $response->json('element.id');
+
+        $this->assertDatabaseHas('ecls_template_elements', [
+            'id' => $elementId,
+            'side' => 'back',
+            'field_name' => 'eclass_logo',
+            'x_mm' => 66,
+            'y_mm' => 42,
+            'width_mm' => 26,
+            'height_mm' => 10,
+        ]);
+
+        $pdf = app(CardRenderingService::class)->render(
+            $template->fresh(),
+            new StudentRecord,
+            'back'
+        );
+
+        $this->assertStringContainsString('/Subtype /Image', $pdf);
+    }
+
+    public function test_eclass_logo_cannot_be_created_or_moved_to_the_front(): void
+    {
+        $user = User::factory()->create();
+        $template = $this->createTemplate();
+        $endpoint = "/api/templates/{$template->id}/elements";
+
+        $this->actingAs($user)->postJson($endpoint, [
+            'side' => 'front',
+            'type' => 'eclass_logo',
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.side.0', 'The selected side is invalid.');
+
+        $createdElement = $this->actingAs($user)->postJson($endpoint, [
+            'side' => 'back',
+            'type' => 'eclass_logo',
+        ])->assertCreated();
+
+        $elementId = $createdElement->json('element.id');
+
+        $this->actingAs($user)->putJson("{$endpoint}/{$elementId}", [
+            'side' => 'front',
+            'type' => 'eclass_logo',
+            'field_name' => 'custom_field',
+            'x_mm' => 66,
+            'y_mm' => 42,
+            'width_mm' => 26,
+            'height_mm' => 10,
+            'visible' => true,
+            'properties' => [],
+            'z_index' => 0,
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.side.0', 'The selected side is invalid.');
+
+        $this->assertDatabaseHas('ecls_template_elements', [
+            'id' => $elementId,
+            'side' => 'back',
+            'field_name' => 'eclass_logo',
+        ]);
     }
 
     private function createTemplate(): Template
